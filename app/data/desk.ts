@@ -58,13 +58,8 @@ export async function postDesk(a:any,b:any,at:string){
  const group=room==='agency'?'Agency Chat':room==='work'?'Work Toks':a.map.get(room)?.title
  const removal={at,time:Date.now(),by:a.name,actor:sender,group}
  // Materialize the revision check before updating any row, including during concurrent deletes.
- const changed=await db().prepare(`with selected as materialized (
-   select r.id from json_each(?) j join records r on r.id=json_extract(j.value,'$.id')
-   and r.rev=json_extract(j.value,'$.rev'))
-   update records set body=json_set(body,'$.deleted',json('true'),'$.removal',json(?)),rev=rev+1
-   where (select count(*) from selected)=? and id in (select id from selected)`)
-   .bind(JSON.stringify(items.map(({id,rev})=>({id,rev}))),JSON.stringify(removal),items.length).run()
- return changed.meta.changes===items.length?Response.json({ok:true,id:items[0].id}):fail('Messages changed. Refresh this group.')
+ const changed=await db().rpc('remove',{items:items.map(({id,rev})=>({id,rev})),removal})
+ return changed===items.length?Response.json({ok:true,id:items[0].id}):fail('Messages changed. Refresh this group.')
  }
  if(type==='roomLogo'){
  if(typeof b.room!=='string'||!canChangePicture(a)||!inRoom(a,b.room)||!validPicture(b.picture))return fail('Only a founder or manager in this group can set its picture.')

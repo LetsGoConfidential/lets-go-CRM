@@ -23,17 +23,32 @@ const bucket={
  resumeMultipartUpload:k=>uploads.get(k)
 }
 globalThis.workspaceFixture={BUCKET:bucket,DB:{
- prepare(sql){const statement=db.prepare(sql)
-  return {args:[],bind(...args){this.args=args;return this},first(){return statement.get(...this.args)},
-   all(){return {results:statement.all(...this.args)}},run(){return {meta:statement.run(...this.args)}}}
- },batch:stmts=>stmts.map(s=>s.run())}}
+ read(scope,id){
+  const where={all:"1",workspace:"id not glob 'hr:*'",staff:"id glob 'hr:*'",one:"id=?",brief:"id not glob 'hr:*' and id not glob 'desk:*'"}[scope]
+  return {results:db.prepare('select * from records where '+where).all(...(scope==='one'?[id]:[]))}
+ },
+ write({mode,id,rev,body,dependent}){
+  const args=[id,JSON.stringify(body)]
+  const stmt=mode==='update'?['update records set body=?,rev=rev+1 where id=? and rev=?',[args[1],id,rev]]:
+   mode==='save'?['insert into records values(?,?,1) on conflict(id) do update set body=excluded.body,rev=rev+1 where rev=?',[...args,rev]]:
+   ['insert '+(mode==='ignore'?'or ignore ':'')+'into records values(?,?,1)',args]
+  return {run(previous=1){return {meta:dependent&&!previous?{changes:0}:db.prepare(stmt[0]).run(...stmt[1])}}}
+ },
+ batch(stmts){let n=1;return stmts.map(s=>{const r=s.run(n);n=r.meta.changes;return r})},
+ rpc(op,{items,removal}){
+  assert.equal(op,'remove')
+  if(items.some(x=>!db.prepare('select id from records where id=? and rev=?').get(x.id,x.rev)))return 0
+  for(const {id} of items)db.prepare("update records set body=json_set(body,'$.deleted',json('true'),'$.removal',json(?)),rev=rev+1 where id=?").run(JSON.stringify(removal),id)
+  return items.length
+ }
+}}
 const routes=["letterhead","weekly","data","guide","unlock","batch","flow","personal","media","hr","brief","archive","files"]
-const files={transfer:'backup-transfer/route',connect:'drive-connect/route',connection:'archive/connection',mou:'mou/layout',fit:"portraitFit",hrLetter:"hr/letter",...Object.fromEntries(routes.map(k=>[k,k+"/route"])),rooms:"roomTools",fest:"festivals",docs:"documents",catalog:"archive/catalog",drive:"archive/drive",perms:"data/permissions",schedule:"brief/build",roles:"policy",pages:"pages",guideUI:"guideUI",ops:"ops",wall:"wallpapers",hire:"hiring",notice:"alerts",billing:"billing",report:"report",metrics:"metrics",hrfields:"hrfields"}
+const files={transfer:'backup-transfer/route',connect:'drive-connect/route',connection:'archive/connection',mou:'mou/documentLayout',fit:"portraitFit",hrLetter:"hr/letter",...Object.fromEntries(routes.map(k=>[k,k+"/route"])),rooms:"roomTools",fest:"festivals",docs:"documents",catalog:"archive/catalog",drive:"archive/drive",perms:"data/permissions",schedule:"brief/build",roles:"policy",pages:"pages",guideUI:"guideUI",ops:"ops",wall:"wallpapers",hire:"hiring",notice:"alerts",billing:"billing",report:"report",metrics:"metrics",hrfields:"hrfields"}
 const result=await build({stdin:{contents:Object.entries(files).map(([name,path])=>'export * as '+name+' from "./app/'+path+'"').join('\n'),resolveDir:process.cwd()},
  platform:"node",format:"cjs",jsx:"automatic",write:false,bundle:true,packages:'external',
  plugins:[{name:"local-fixture",setup(b){
- b.onResolve({filter:/^(cloudflare:workers|.*chatgpt-auth)$/},args=>({path:args.path,namespace:'fixture'}))
- b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const env=globalThis.workspaceFixture; export async function getChatGPTUser(){return globalThis.fixtureUser}"}))
+ b.onResolve({filter:/^(@\/lib\/(workspace|session))$/},args=>({path:args.path,namespace:'fixture'}))
+ b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const env=globalThis.workspaceFixture; export const scheduled=()=>!globalThis.fixtureUser; export async function currentUser(){return globalThis.fixtureUser}"}))
  }}]})
 const mod={exports:{}}
 new Function('exports','module','require',result.outputFiles[0].text)(mod.exports,mod,createRequire(import.meta.url))

@@ -1,4 +1,4 @@
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 import {access} from '../data/permissions'
 import {actor,permitted,shared} from './rights'
 import {chunk,limit,tooLarge} from '../delivery'

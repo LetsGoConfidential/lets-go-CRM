@@ -24,7 +24,7 @@ export default function Human({auth,data,refresh,E,add,q,v}:any){
  if(own||id)return <FileView key={own?auth.self:id} id={own?auth.self:id} auth={auth} refresh={async()=>{R(i=>i+1);await refresh()}}/>
  const list=people.filter((x:any)=>[x.title,x.email,x.dept,x.role].join(' ').toLowerCase().includes(q.toLowerCase()))
  return <section className="hub desk"><div className="pills"><h1>HR · People</h1><button className="primary push" onClick={()=>add('Member',0,{role:'Team',dept:'Social Media'})}>+ Add employee</button></div>
- <p>Create a login using the employee’s invited ChatGPT email. Assign the access role and home department here. The employee completes their joining form after signing in.</p>
+ <p>Create a login using the employee’s verified Supabase email. Assign the access role and home department here. The employee completes their joining form after signing in.</p>
  {error&&<p>{error}</p>}
  {auth.founder&&<div className="stat503">{['Form pending','Awaiting founder','Signatures pending','Complete'].map(k=><div key={k}><span>{k}</span><b>{list.filter((m:any)=>status(all.find(x=>x.member===m.id))===k).length}</b></div>)}</div>}
  {!list.length&&<p>No matching employees.</p>}

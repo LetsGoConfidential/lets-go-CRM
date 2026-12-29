@@ -57,8 +57,10 @@ async function run(e:any,scheduled=false){
  const connected=await configured(e)
  const result:any={...last,at}
  try{
- const data=snapshot((await e.DB.prepare('select * from records').all()).results)
- const assets=(await listing(b)).filter(o=>!o.key.startsWith(root))
+ const data=snapshot((await e.DB.read('all')).results)
+ const objects=await listing(b)
+ for(const o of objects)if(o.key.startsWith(root+'staging/')&&Date.now()-o.uploaded.getTime()>86400000)await b.delete(o.key)
+ const assets=objects.filter(o=>!o.key.startsWith(root))
  const fileMetadata=(o:R2Object)=>{
   const {scope,author,name,mime}=o.customMetadata||{}
   return {scope,author,name,mime}

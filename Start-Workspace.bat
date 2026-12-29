@@ -23,7 +23,7 @@ if errorlevel 1 (
 for /f "tokens=1 delims=v" %%v in ('node -v') do set "NODE_VER=%%v"
 echo [OK] Node.js %NODE_VER%
 
-if not exist "node_modules\wrangler\bin\wrangler.js" (
+if not exist "node_modules\next\dist\bin\next" (
   echo.
   echo Dependencies are missing. Running npm install...
   call npm install
@@ -37,13 +37,13 @@ if not exist "node_modules\wrangler\bin\wrangler.js" (
 )
 
 echo.
-echo Initializing local database and starting the workspace...
+echo Starting the Supabase workspace...
 echo Keep this window open while you use the app.
-echo Browser will open after the server is ready.
-echo Sign-in uses the local Founder mock on 127.0.0.1 only.
+echo Open the local address displayed below.
+echo Sign in with your Supabase account.
 echo.
 
-set "LETSGO_OPEN_BROWSER=1"
+
 call npm run local
 set "EXIT_CODE=%ERRORLEVEL%"
 

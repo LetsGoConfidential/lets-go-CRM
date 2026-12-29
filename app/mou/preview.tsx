@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {api} from '../api'
 import {pdf} from '../billing'
-import {layout,pageSize,type Mark} from './layout'
+import {layout,pageSize,type Mark} from './documentLayout'
 
 const family=(weight:number)=>'"MouPoppins'+weight+'","MouPoppinsIN'+weight+'",sans-serif'
 export function setType(ctx:CanvasRenderingContext2D,size:number,weight:number){

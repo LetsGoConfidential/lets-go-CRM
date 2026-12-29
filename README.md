@@ -1,3 +1,9 @@
+# Let?s Go. Digitals ? Next.js and Supabase
+
+Follow [Vercel setup](VERCEL_SETUP.md) for local development, authentication, data recovery and deployment. The instructions below describe the previous Sites runtime and no longer apply to the current npm commands.
+
+---
+
 # vinext-starter
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.

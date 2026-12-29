@@ -1,4 +1,4 @@
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 import {access} from '../data/permissions'
 import {seal,readGrant,forget,token,grant,checkFolder,configured} from '../archive/connection'
 import {archive,status} from '../archive/engine'

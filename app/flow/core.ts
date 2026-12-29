@@ -1,11 +1,11 @@
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 import {profile} from '../policy'
 import {active,ist,plus,keyPhone} from '../ops'
 export const db=()=>env.DB!
-export const insert=(x:any)=>db().prepare(x.handoff?'insert or ignore into records select ?,?,1 where changes()=1':'insert or ignore into records values(?,?,1)').bind(x.id,JSON.stringify(x))
+export const insert=(x:any)=>db().write({mode:'ignore',id:x.id,body:x,dependent:!!x.handoff})
 export function update(x:any){
  const {id,rev,...body}=x
- return db().prepare('update records set body=?,rev=rev+1 where id=? and rev=?'+(x.handoff?' and changes()=1':'')).bind(JSON.stringify(body),id,rev)
+ return db().write({mode:'update',id,rev,body,dependent:!!x.handoff})
 }
 export const attendance=(all:any[],m:any,d:string)=>all.find(x=>x.id==='shift:'+d+':'+m.id)
 export function agents(all:any[],d:string){

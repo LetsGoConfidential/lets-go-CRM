@@ -1,12 +1,12 @@
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 import {seed} from '../seed'
-import {getChatGPTUser} from '../chatgpt-auth'
+import {currentUser} from '@/lib/session'
 import {profile,level} from '../policy'
 export const primary='letsgoconfidential@gmail.com'
 export async function identity(){
- const u=await getChatGPTUser()
+ const u=await currentUser()
  if(!u)return null
- const rows=await env.DB!.prepare("select * from records where id not glob 'hr:*'").all<any>()
+ const rows=await env.DB.read('workspace')
  const map=new Map(seed.map(x=>[x.id,x]))
  for(const r of rows.results)map.set(r.id,{...JSON.parse(r.body),id:r.id,rev:r.rev})
  const all=[...map.values()].filter(x=>!x.deleted)

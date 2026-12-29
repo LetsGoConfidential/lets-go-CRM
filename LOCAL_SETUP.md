@@ -1,3 +1,9 @@
+# Let?s Go. Digitals ? Next.js and Supabase
+
+Follow [Vercel setup](VERCEL_SETUP.md) for local development, authentication, data recovery and deployment. The instructions below describe the previous Sites runtime and no longer apply to the current npm commands.
+
+---
+
 # Let’s Go. Digitals Workspace — Local Windows Setup
 
 Run the full workspace on your Windows PC with **Founder** access. This does **not** change or deploy the live production site.

@@ -1,6 +1,6 @@
 import {derive} from '../password'
 import {identity,digest} from '../data/permissions'
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 const json=(body:any,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
 export async function GET(){
  const i=await identity()
@@ -14,7 +14,7 @@ export async function POST(req:Request){
  const {id,rev, ...body}=i.member
  const lock=body.lock||{}
  async function update(l:any){
- const r=await env.DB!.prepare('update records set body=?,rev=rev+1 where id=? and rev=?').bind(JSON.stringify({...body,lock:l}),id,rev).run()
+ const r=await env.DB.write({mode:'update',id,rev,body:{...body,lock:l}}).run()
  return !!r.meta.changes
  }
  if(logout){

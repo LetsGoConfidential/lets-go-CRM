@@ -1,5 +1,5 @@
-import {env} from 'cloudflare:workers'
-import {getChatGPTUser} from '../chatgpt-auth'
+import {env} from '@/lib/workspace'
+import {currentUser} from '@/lib/session'
 import {root,listing,archive} from '../archive/engine'
 import {driveGroup,driveName} from '../archive/catalog'
 import {ist} from '../ops'
@@ -12,7 +12,7 @@ const reply=(data:unknown)=>Response.json(data,{headers})
 const utf=new TextEncoder()
 export async function POST(req:Request){
  const e:any=env,b:R2Bucket=e.BUCKET
- if(!b||!e.ARCHIVE_SIGNING_KEY||!e.DRIVE_FOLDER_ID||await getChatGPTUser())return reject()
+ if(!b||!e.ARCHIVE_SIGNING_KEY||!e.DRIVE_FOLDER_ID||await currentUser())return reject()
  const at=req.headers.get('x-archive-time')||'',sig=req.headers.get('x-archive-signature')||''
  if(!/^\d{10}$/.test(at)||Math.abs(Date.now()/1000-Number(at))>90||!/^[a-f0-9]{64}$/.test(sig)||Number(req.headers.get('content-length'))>4096)return reject()
  const raw=await req.text()

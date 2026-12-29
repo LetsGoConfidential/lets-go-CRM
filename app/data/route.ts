@@ -5,7 +5,7 @@ import {reviewChange} from './review'
 import {derive} from '../password'
 import {desk,postDesk} from "./desk"
 import {config,key,names} from '../pipeline'
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 import {agents,routeLeads,handoff,pick,duplicate,stamp,insert,update} from '../flow/core'
 import {ist,work,clientError,active} from '../ops'
 import {roles,departments} from '../policy'
@@ -13,7 +13,7 @@ import {access,primary} from './permissions'
 import {issue} from '../gst'
 import {amount,cents} from '../billing'
 const deny=()=>new Response(null,{status:403})
-export async function GET(req?:Request){
+export async function GET(req:Request){
  const a=await access(req);if(!a)return deny()
  const at=ist()
  if(a.sales)await routeLeads(a.all,at)
@@ -70,7 +70,7 @@ export async function POST(req:Request){
  if(!stages.includes(body.stage)&&!(old?.kind==='Hiring'&&(old.group||'Other')===body.group&&(old.stage||'New')===body.stage))return err('This group’s stages changed. Choose a current stage.')
  }
  const reason=await reviewChange(a,id,body,old,at);if(reason)return err(reason)
- const extra:D1PreparedStatement[]=[]
+ const extra:ReturnType<typeof insert>[]=[]
  if(body.kind==='Lead'){
  const ctx={flow:config(a)};if(!names(ctx,0,old?.stage).includes(body.stage)||body.outcome&&!names(ctx,1,old?.outcome).includes(body.outcome))return err('Sales options changed. Refresh and choose a current option.')
  if(!a.lanes.includes(body.queue||'Sales'))return deny()
@@ -162,7 +162,7 @@ export async function POST(req:Request){
  body.groupCreator=body.groupCreator===true&&(body.role==='Manager'||!!body.teamHead||body.role==='Sales'&&!!body.head)
  if(typeof body.email!=='string'||typeof body.title!=='string'||body.title.length>80||!body.title.trim()||!departments.includes(body.dept)||!roles.includes(body.role))return deny()
  body.email=body.email.trim().toLowerCase()
- if(old&&(body.deleted||old.email!==body.email)&&await env.DB!.prepare('select id from records where id=?').bind('hr:'+id).first())return err('An employee file is linked. Suspend this login to retain the private record.')
+ if(old&&(body.deleted||old.email!==body.email)&&(await env.DB.read('one','hr:'+id)).results[0])return err('An employee file is linked. Suspend this login to retain the private record.')
  body.title=body.title.trim()
  if(!body.deleted&&a.all.some(x=>x.kind==='Member'&&x.id!==id&&x.title.trim().toLowerCase()===body.title.toLowerCase()))return new Response(null,{status:412})
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)||body.email===primary||body.email===a.email||a.all.some(x=>x.kind==='Member'&&x.id!==id&&x.email.toLowerCase()===body.email))return deny()
@@ -184,7 +184,7 @@ export async function POST(req:Request){
  if(body.kind==='Document'&&body.number&&a.all.some(x=>x.kind==='Document'&&x.id!==id&&x.type===body.type&&x.number===body.number))return new Response(null,{status:422})
  body.done=body.status===3?old?.done||new Date(Date.now()+19800000).toISOString().slice(0,10):null
  if(body.status!==3)delete body.quality
- const statement=env.DB!.prepare("insert into records values(?,?,?) on conflict(id) do update set body=excluded.body,rev=excluded.rev where records.rev=?").bind(id,JSON.stringify(body),rev+1,rev)
+ const statement=env.DB.write({mode:'save',id,body,rev})
  const res=extra.length?(await env.DB!.batch([statement,...extra]))[0]:await statement.run()
  return new Response(null,{status:res.meta.changes?200:409})
 }

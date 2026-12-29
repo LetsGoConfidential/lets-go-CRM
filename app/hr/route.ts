@@ -1,4 +1,5 @@
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
+import {assemble} from '@/lib/upload'
 import {access} from '../data/permissions'
 import {personal,choices,slots} from '../hrfields'
 import {ist} from '../ops'
@@ -8,7 +9,7 @@ const reply=(value:any,status=200)=>Response.json(value,{status,headers:{'Cache-
 const fail=(error='Access denied.',status=403)=>reply({error},status)
 const idOf=(id:string)=>'hr:'+id
 async function find(id:string){
- const row=await db().prepare('select body,rev from records where id=?').bind(idOf(id)).first<any>()
+ const row=(await db().read('one',idOf(id))).results[0]
  return row?{...JSON.parse(row.body),rev:row.rev}:null
 }
 function eligible(a:any,id:string){
@@ -19,7 +20,7 @@ export async function GET(req:Request){
  const a=await access(req);if(!a)return fail()
  const q=new URL(req.url).searchParams,id=q.get('id')||'',slot=q.get('slot')
  if(!id&&a.founder){
- const rows=await db().prepare("select body,rev from records where id glob 'hr:*'").all<any>()
+ const rows=await db().read('staff')
  return reply({profiles:rows.results.map(r=>({...JSON.parse(r.body),rev:r.rev}))})
  }
  const m=eligible(a,id);if(!m)return fail()
@@ -41,6 +42,9 @@ export async function GET(req:Request){
 export async function POST(req:Request){
  const a=await access(req)
  if(!a||req.headers.get('x-hr-form')!=='1')return fail()
+ const payload=await assemble(req,a.userId,22500000)
+ if(payload instanceof Response)return payload
+ req=payload
  if(Number(req.headers.get('content-length'))>22500000)return fail('Files too large.',413)
  const f=await req.formData(),val=(k:string)=>String(f.get(k)||'').trim(),id=val('id'),action=val('action')
  const m=eligible(a,id);if(!m||m.suspended)return fail()
@@ -92,9 +96,9 @@ export async function POST(req:Request){
  }
  if(files.length&&!env.BUCKET)return fail('Storage unavailable.',503)
  for(const x of files)await env.BUCKET!.put(x.key,x.bytes)
- const write=db().prepare('insert into records values(?,?,?) on conflict(id) do update set body=excluded.body,rev=excluded.rev where records.rev=?').bind(idOf(id),JSON.stringify(next),rev+1,rev)
+ const write=db().write({mode:'save',id:idOf(id),body:next,rev})
  const msg={kind:'Desk',hidden:true,type:'agency',by:'Let’s Go. Digitals',dept:'HR',at,text:'🎉 Welcome to the team, '+m.title+'! We’re excited to have you join our '+m.dept+' department as '+next.info.job+'. Team, please say hello and help '+m.title+' settle in. Wishing you a wonderful start at Let’s Go. Digitals!'}
- const result=welcome?(await db().batch([write,db().prepare('insert or ignore into records select ?,?,1 where changes()=1').bind('desk:welcome:'+id,JSON.stringify(msg))]))[0]:await write.run()
+ const result=welcome?(await db().batch([write,db().write({mode:'ignore',id:'desk:welcome:'+id,body:msg,dependent:true})]))[0]:await write.run()
  if(!result.meta.changes){for(const x of files)await env.BUCKET!.delete(x.key);return fail('Record changed. Reopen it before saving.',409)}
  return reply({ok:true})
 }

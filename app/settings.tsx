@@ -22,7 +22,7 @@ export function Theme({compact=false}:{compact?:boolean}){
 export function Gate({state,refresh}:any){
  const [error,A]=useState(''),[wait,B]=useState(false)
  return <div className="gate"><div className="loginPanel"><h2><i className="brandMark"/> Digitals</h2><Theme compact/>
- {!state?<p>Opening workspace…</p>:state.blocked?<><h1>Access needed</h1><p>Ask the founder to add this account to the site and enable it in HR.</p><a href="/signout-with-chatgpt?return_to=/" target="_top">Switch account</a></>:<form onSubmit={async e=>{
+ {!state?<p>Opening workspace…</p>:state.blocked?<><h1>Access needed</h1><p>Ask the founder to add this account to the site and enable it in HR.</p><form action="/logout" method="post"><button type="submit">Switch account</button></form></>:<form onSubmit={async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget)
  if(state.setup&&f.get('pass')!==f.get('confirm'))return A('Passwords must match.')
  B(true)
@@ -38,8 +38,7 @@ export function Gate({state,refresh}:any){
  <label>Workspace password<input type="password" name="pass" minLength={12} maxLength={128} required autoComplete={state.setup?'new-password':'current-password'}/></label>
  {state.setup&&<label>Confirm password<input type="password" required name="confirm" autoComplete="new-password"/></label>}
  {error&&<p role="alert">{error}</p>}<button className="primary" disabled={wait}><LockKeyhole/>{wait?'Checking…':state.setup?'Set password and open':'Unlock workspace'}</button>
- <a href="/signout-with-chatgpt?return_to=/" target="_top">Switch account</a>
- </form>}</div></div>
+ </form>}{state&&!state.blocked&&<form action="/logout" method="post"><button type="submit">Switch account</button></form>}</div></div>
 }
 export function AccessEditor({edit,E,auth}:any){
  const a=profile(edit)
@@ -78,7 +77,7 @@ export default function Settings({data,auth,E,add,q,refresh}:any){
  return <section className="settings"><div className="pills"><h1>System settings</h1></div>
  <div className="settingsTop"><div className="tile"><Settings2/><h3>Appearance</h3><p>Auto follows this device’s colour scheme.</p><Theme/><Palette/></div>
  <div className="tile"><UserRound/><h3>{auth.name} · {auth.role}</h3><p>{auth.email}</p>
- <div className="choices">{!auth.primary&&<button onClick={async()=>{await api('/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({logout:true})});location.reload()}}><KeyRound/>Lock workspace</button>}<a target="_top" href="/signout-with-chatgpt?return_to=/"><LogOut/>Sign out</a></div></div></div>
+ <div className="choices">{!auth.primary&&<button onClick={async()=>{await api('/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({logout:true})});location.reload()}}><KeyRound/>Lock workspace</button>}<form action="/logout" method="post"><button type="submit"><LogOut/>Sign out</button></form></div></div></div>
  {auth.admin&&<div className="tile"><div className="pills"><h3>Employee accounts</h3><button className="primary push" onClick={()=>add('Member',0,{role:'Team',dept:'Social Media'})}>+ Add employee</button></div>
  <p>Use the invited work email. Site invitations and mailbox creation are separate. Open an account to edit access or suspend sign-in.</p>
  <div className="pills">{['All','Active','Past'].map(k=><button key={k} className={filter===k?'chosen':''} onClick={()=>F(k)}>{k} · {people.filter((x:any)=>k==='All'||!!x.suspended===(k==='Past')).length}</button>)}</div>

@@ -2,7 +2,7 @@ import mou from './mou'
 import {access} from '../data/permissions'
 import employment from "./employment"
 import parts from './parts'
-export async function GET(req?:Request){
+export async function GET(req:Request){
  const a=await access(req)
  if(a&&req&&new URL(req.url).searchParams.has('employment'))return Response.json(employment,{headers:{'Cache-Control':'private, no-store'}})
  if(a&&(a.admin||a.grants.Templates||a.grants['Sales documents'])&&req&&new URL(req.url).searchParams.has('mou'))return Response.json(mou,{headers:{'Cache-Control':'private, no-store'}})

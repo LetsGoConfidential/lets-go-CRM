@@ -1,5 +1,5 @@
 import {template} from '../wallpapers'
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 import {access} from '../data/permissions'
 import {inRoom,actor} from '../media/rights'
 

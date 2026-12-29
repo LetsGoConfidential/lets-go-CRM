@@ -25,7 +25,7 @@ export async function POST(req:Request){
  const next=changeHiring(cfg,group,groups,stages,b.inherit===true)
  if(next.groups.length>200||JSON.stringify(next).length>150000)return fail('Reduce the number or length of group and stage names.')
  if(!stages.length||stages.length>50||groups.length>200)return fail('Use 1–50 stages and up to 200 groups.')
- const res=await db().prepare('insert into records values(?,?,1) on conflict(id) do update set body=excluded.body,rev=records.rev+1 where records.rev=?').bind(id,JSON.stringify(next),b.rev).run()
+ const res=await db().write({mode:'save',id,body:next,rev:b.rev}).run()
  return res.meta.changes?Response.json({ok:true}):fail('Reload before editing.')
  }
  if(b.action!=='import'||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>500)return fail('Import 1–500 candidates per file.')
@@ -39,6 +39,6 @@ export async function POST(req:Request){
  }
  }else return fail('Access denied.')
  for(const x of batch){if(!a.write(x))return fail('Check department and assignment access.');stamp(x,null,a.name,at)}
- if(batch.length)await db().batch(batch.map(x=>db().prepare('insert into records values(?,?,1)').bind(x.id,JSON.stringify(x))))
+ if(batch.length)await db().batch(batch.map(x=>db().write({mode:'insert',id:x.id,body:x})))
  return Response.json({message:b.action==='import'?batch.length+' imported · '+(b.rows.length-batch.length)+' empty or duplicate rows skipped':'Saved'})
 }

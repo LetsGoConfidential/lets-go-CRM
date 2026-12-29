@@ -1,4 +1,5 @@
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
+import {assemble} from '@/lib/upload'
 import {access} from '../data/permissions'
 const denied=()=>new Response(null,{status:403})
 export async function POST(req:Request){
@@ -6,7 +7,9 @@ export async function POST(req:Request){
  if(!a?.boarding||!env.BUCKET)return denied()
  const id=req.headers.get('x-client')||'',slot=req.headers.get('x-slot')||''
  if(!/^[\w-]{1,100}$/.test(id)||!['mou','proof'].includes(slot))return denied()
- const bytes=await req.arrayBuffer()
+ const payload=await assemble(req,a.userId,10485760)
+ if(payload instanceof Response)return payload
+ const bytes=await payload.arrayBuffer()
  if(bytes.byteLength>10485760)return new Response(null,{status:413})
  const b=new Uint8Array(bytes)
  const ext=String.fromCharCode(...b.slice(0,5))==='%PDF-'?'pdf':b[0]===137&&b[1]===80?'png':b[0]===255&&b[1]===216?'jpg':''

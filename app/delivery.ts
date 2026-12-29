@@ -1,4 +1,4 @@
-export const limit=500*1024*1024, chunk=8*1024*1024
+export const limit=500*1024*1024, chunk=4*1024*1024
 export const tooLarge='Files over 500 MB cannot be uploaded here. Upload the file to Let’s Go Drive and share its Drive link instead.'
 export const isJob=(x:any)=>['Task','Content','Operations','Follow-ups'].includes(x?.kind)
 export const acceptsFinal=(x:any)=>isJob(x)&&!x.handoff

@@ -1,4 +1,4 @@
-import {env} from 'cloudflare:workers'
+import {env} from '@/lib/workspace'
 import {inChatWindow} from '../roomTools'
 import {ist} from '../ops'
 import {acceptsFinal} from '../delivery'

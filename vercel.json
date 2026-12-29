@@ -1,19 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "",
-  "buildCommand": "",
-  "outputDirectory": "vercel-redirect",
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "https://letsgo-digitals-workspace.rhythmictrout64.chatgpt.site/",
-      "permanent": false
-    },
-    {
-      "source": "/:path*",
-      "destination": "https://letsgo-digitals-workspace.rhythmictrout64.chatgpt.site/:path*",
-      "permanent": false
-    }
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "crons": [
+    { "path": "/jobs/morning", "schedule": "30 5 * * *" },
+    { "path": "/jobs/noon", "schedule": "30 6 * * *" },
+    { "path": "/jobs/evening", "schedule": "30 14 * * *" },
+    { "path": "/jobs/weekly", "schedule": "30 2 * * 1" },
+    { "path": "/jobs/drive", "schedule": "0 3 * * *" }
   ]
 }

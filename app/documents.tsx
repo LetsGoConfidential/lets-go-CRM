@@ -1,6 +1,6 @@
 'use client'
 import {useState} from 'react'
-import {cash,terms} from './mou/layout'
+import {cash,terms} from './mou/documentLayout'
 import {amount} from './billing'
 import {ist} from './ops'
 import {Letter} from './hr/letter'
