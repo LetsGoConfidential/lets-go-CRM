@@ -6,6 +6,11 @@
   "outputDirectory": "vercel-redirect",
   "redirects": [
     {
+      "source": "/",
+      "destination": "https://letsgo-digitals-workspace.rhythmictrout64.chatgpt.site/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "destination": "https://letsgo-digitals-workspace.rhythmictrout64.chatgpt.site/:path*",
       "permanent": false
